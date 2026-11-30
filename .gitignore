@@ -1,0 +1,19 @@
+# Dependencies and runtime
+node_modules/
+npm-debug.log*
+*.log
+
+# Local secrets/configuration
+backend/config/config.json
+.env
+.env.*
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Build / coverage
+coverage/
+dist/

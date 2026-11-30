@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIH26019 | Land Governance Platform</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">SIH26019 · NATIONAL DIGITAL PLATFORM</p>
+      <h1>Land Governance Workspace</h1>
+    </div>
+    <span class="header-tag">Research · Policy · Evidence</span>
+  </header>
+
+  <main class="container">
+    <section class="panel" id="loginPanel">
+      <h2>Sign in</h2>
+      <p class="muted">Use your team account to access policy records.</p>
+      <form id="loginForm" class="form-grid">
+        <label>Email<input id="email" type="email" value="admin@example.com" required></label>
+        <label>Password<input id="password" type="password" value="Admin@123" required></label>
+        <button type="submit">Sign in</button>
+      </form>
+      <p id="loginMessage" class="message" aria-live="polite"></p>
+    </section>
+
+    <section class="panel hidden" id="workspacePanel">
+      <div class="section-heading">
+        <div><h2>Policy workspace</h2><p class="muted">Read, search, create, edit, and delete policy records.</p></div>
+        <button class="button-secondary" id="logoutButton" type="button">Sign out</button>
+      </div>
+      <div class="toolbar">
+        <input id="searchInput" type="search" placeholder="Search policy title or description">
+        <button id="searchButton" type="button" class="button-secondary">Search</button>
+        <button id="refreshButton" type="button" class="button-secondary">Refresh</button>
+      </div>
+      <form id="policyForm" class="form-grid policy-form">
+        <h3 id="formHeading">Create policy</h3>
+        <input id="policyId" type="hidden">
+        <label>Title<input id="title" required></label>
+        <label>State<input id="state" required></label>
+        <label>District<input id="district" required></label>
+        <label>Category<input id="category" value="Land Governance"></label>
+        <label>Status<select id="status"><option>Draft</option><option>Under Review</option><option>Published</option></select></label>
+        <label class="full">Description<textarea id="description" rows="3" required></textarea></label>
+        <div class="form-actions">
+          <button type="submit" id="saveButton">Create policy</button>
+          <button type="button" id="clearButton" class="button-secondary">Clear form</button>
+        </div>
+      </form>
+      <p id="workspaceMessage" class="message" aria-live="polite"></p>
+      <div id="policyList" class="policy-list"></div>
+    </section>
+  </main>
+
+  <footer>SIH26019 starter build · Demo data only</footer>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
