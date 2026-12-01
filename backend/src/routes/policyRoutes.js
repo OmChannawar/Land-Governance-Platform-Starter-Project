@@ -7,15 +7,61 @@ const { writeAudit } = require("../services/auditService");
 const router = express.Router();
 router.use(requireAuth);
 
-// READ: list policies, with optional text, district, and status filters.
+const METRIC_FIELDS = ["affectedHectares", "activeDisputes", "climateRiskScore"];
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function parseMetrics(rawMetrics) {
+  if (rawMetrics === undefined) return {};
+  if (rawMetrics === null || typeof rawMetrics !== "object" || Array.isArray(rawMetrics)) {
+    throw new Error("metrics must be an object.");
+  }
+
+  const parsed = {};
+  for (const field of METRIC_FIELDS) {
+    if (rawMetrics[field] === undefined || rawMetrics[field] === "") continue;
+    const num = Number(rawMetrics[field]);
+    if (!Number.isFinite(num) || num < 0) {
+      throw new Error(`metrics.${field} must be a non-negative number.`);
+    }
+    if (field === "climateRiskScore" && num > 100) {
+      throw new Error("metrics.climateRiskScore must be between 0 and 100.");
+    }
+    parsed[field] = num;
+  }
+  return parsed;
+}
+
+function parseLocation(rawLocation) {
+  if (rawLocation === undefined) return undefined;
+  if (rawLocation === null) return null;
+  if (typeof rawLocation !== "object" || !Array.isArray(rawLocation.coordinates)) {
+    throw new Error("location must include a coordinates array [longitude, latitude].");
+  }
+  if (rawLocation.coordinates.length !== 2) {
+    throw new Error("location.coordinates must contain exactly [longitude, latitude].");
+  }
+  const lng = Number(rawLocation.coordinates[0]);
+  const lat = Number(rawLocation.coordinates[1]);
+  if (!Number.isFinite(lng) || !Number.isFinite(lat) || lng < -180 || lng > 180 || lat < -90 || lat > 90) {
+    throw new Error("location.coordinates must be valid [longitude, latitude] numbers.");
+  }
+  return { type: "Point", coordinates: [lng, lat] };
+}
+
+// READ: list policies, with optional text, state, district, category, and status filters.
 router.get("/", async (req, res) => {
   try {
     const filter = {};
-    if (req.query.district) filter.district = new RegExp(String(req.query.district), "i");
+    if (req.query.state) filter.state = new RegExp(escapeRegex(req.query.state), "i");
+    if (req.query.district) filter.district = new RegExp(escapeRegex(req.query.district), "i");
+    if (req.query.category) filter.category = new RegExp(escapeRegex(req.query.category), "i");
     if (req.query.status) filter.status = req.query.status;
     if (req.query.search) {
-      const term = String(req.query.search);
-      filter.$or = [{ title: new RegExp(term, "i") }, { description: new RegExp(term, "i") }];
+      const term = new RegExp(escapeRegex(req.query.search), "i");
+      filter.$or = [{ title: term }, { description: term }];
     }
     const policies = await Policy.find(filter).sort({ updatedAt: -1 }).limit(100);
     res.json(policies);
@@ -39,12 +85,29 @@ router.post("/", allowRoles("admin", "researcher"), async (req, res) => {
     if (![title, description, state, district].every(value => typeof value === "string" && value.trim())) {
       return res.status(400).json({ message: "title, description, state, and district are required." });
     }
-    const policy = await Policy.create({
+
+    let metrics;
+    let location;
+    try {
+      metrics = parseMetrics(req.body.metrics);
+      location = parseLocation(req.body.location);
+    } catch (validationError) {
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    const payload = {
       title, description, state, district, category, status, createdBy: req.user._id
-    });
+    };
+    if (Object.keys(metrics).length > 0) payload.metrics = metrics;
+    if (location) payload.location = location;
+
+    const policy = await Policy.create(payload);
     await writeAudit({ user: req.user, action: "CREATE", resource: "Policy", resourceId: policy._id, details: { title: policy.title } });
     res.status(201).json(policy);
   } catch (error) {
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: error.message });
+    }
     res.status(500).json({ message: "Could not create policy." });
   }
 });
@@ -55,7 +118,33 @@ router.put("/:id", allowRoles("admin", "researcher"), async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid policy ID." });
     const allowed = ["title", "description", "state", "district", "category", "status"];
     const updates = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
-    const policy = await Policy.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
+
+    let metrics;
+    let location;
+    try {
+      metrics = parseMetrics(req.body.metrics);
+      location = parseLocation(req.body.location);
+    } catch (validationError) {
+      return res.status(400).json({ message: validationError.message });
+    }
+
+    // Use dot-notation for metrics so partial updates preserve sibling metric fields.
+    for (const [key, value] of Object.entries(metrics)) {
+      updates[`metrics.${key}`] = value;
+    }
+
+    const updateOperation = {};
+    if (location) {
+      updates.location = location;
+    } else if (location === null) {
+      updateOperation.$unset = { location: "" };
+    }
+
+    if (Object.keys(updates).length > 0) {
+      updateOperation.$set = updates;
+    }
+
+    const policy = await Policy.findByIdAndUpdate(req.params.id, updateOperation, { new: true, runValidators: true });
     if (!policy) return res.status(404).json({ message: "Policy not found." });
     await writeAudit({ user: req.user, action: "UPDATE", resource: "Policy", resourceId: policy._id, details: updates });
     res.json(policy);

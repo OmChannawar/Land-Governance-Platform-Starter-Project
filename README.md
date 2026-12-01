@@ -15,6 +15,8 @@ Starter project for the SIH26019 team. The frontend and backend are separate. Th
 
 ```text
 SIH26019-Land-Governance/
+├── .github/
+│   └── workflows/deploy.yml
 ├── backend/
 │   ├── config/
 │   │   ├── config.example.json
@@ -24,6 +26,8 @@ SIH26019-Land-Governance/
 │   │   ├── middleware/auth.js
 │   │   ├── models/AuditLog.js
 │   │   ├── models/Policy.js
+│   │   ├── models/User.js
+│   │   ├── routes/analyticsRoutes.js
 │   │   ├── routes/authRoutes.js
 │   │   ├── routes/policyRoutes.js
 │   │   ├── services/auditService.js
@@ -32,10 +36,12 @@ SIH26019-Land-Governance/
 │   └── package.json
 ├── frontend/
 │   ├── index.html
+│   ├── dashboard.html
 │   ├── css/style.css
 │   └── js/
 │       ├── api.js
-│       └── app.js
+│       ├── app.js
+│       └── map-charts.js
 ├── .gitignore
 └── README.md
 ```
@@ -51,10 +57,13 @@ npm install
 
 Copy `config/config.example.json` to `config/config.json`, then edit the local copy:
 
-- `mongodbUri`: MongoDB Atlas connection string
+- `mongodbUri`: MongoDB Atlas or local connection string
 - `jwtSecret`: long random secret (do not share or commit it)
 - `port`: backend port
-- `frontendOrigin`: frontend origin used by CORS
+- `jwtExpiresIn`: JWT lifetime (default `"8h"`)
+- `frontendOrigin`: frontend origin (or comma-separated origins) used by CORS
+
+For hosted deployments without `config.json`, `loadConfig.js` also reads `PORT`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, and `FRONTEND_ORIGIN` from environment variables.
 
 Run the server:
 
@@ -70,11 +79,17 @@ Seed sample records in the database:
 npm run seed
 ```
 
-The seed script inserts clearly labelled **illustrative demo data** for a few Indian districts. It is not official land-record data.
+If your database already has earlier sample records without GIS coordinates or metrics, you can sync the 16 illustrative GIS records without deleting other documents:
+
+```bash
+node scripts/seed.js --upsert-demo
+```
+
+The seed script inserts clearly labelled **illustrative demo data** across Indian districts. It is not official land-record data.
 
 ### Frontend
 
-Open `frontend/index.html` using VS Code Live Server, or serve the `frontend` folder with any static file server. The default API URL is `http://localhost:5000`; change it in `frontend/js/api.js` if your backend uses another URL.
+Open `frontend/index.html` using VS Code Live Server, or serve the `frontend` folder with any static file server. After signing in on `index.html`, use the **GIS & Analytics** navigation link (`frontend/dashboard.html`) to view the Leaflet map and Chart.js visualizations. The default API URL is `http://localhost:5000`; change it in `frontend/js/api.js` if your backend uses another URL.
 
 Demo login:
 - Email: `admin@example.com`
@@ -85,7 +100,7 @@ The seed script creates this demo user only when it runs. Change the password an
 
 ## 4. API summary
 
-All policy routes require `Authorization: Bearer <token>`.
+All policy and analytics routes require `Authorization: Bearer <token>`.
 
 | Method | Endpoint | Purpose | Roles |
 |---|---|---|---|
@@ -95,9 +110,13 @@ All policy routes require `Authorization: Bearer <token>`.
 | POST | `/api/policies` | Create policy | admin, researcher |
 | PUT | `/api/policies/:id` | Update policy | admin, researcher |
 | DELETE | `/api/policies/:id` | Delete policy | admin |
+| GET | `/api/analytics` | Aggregated KPIs & breakdowns (`summary` alias) | Any logged-in user |
+| GET | `/api/analytics/geojson` | GeoJSON FeatureCollection for Leaflet map | Any logged-in user |
 | GET | `/api/health` | Server health | Public |
 
-Policy list supports `?search=keyword&district=Pune&status=Draft`.
+- Policy list supports `?search=keyword&state=Maharashtra&district=Pune&category=Digital+Records&status=Draft`.
+- Analytics endpoints support optional `?state=`, `?status=`, and `?category=` filters.
+- Policies optionally accept `metrics` (`affectedHectares`, `activeDisputes`, `climateRiskScore`) and GeoJSON `location` (`{ type: "Point", coordinates: [longitude, latitude] }`).
 
 ## 5. Team ownership and hand-off
 

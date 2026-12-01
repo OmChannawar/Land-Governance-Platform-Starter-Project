@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIH26019 | GIS &amp; Analytics Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <p class="eyebrow">SIH26019 · NATIONAL DIGITAL PLATFORM</p>
+      <h1>GIS &amp; Land Governance Analytics</h1>
+    </div>
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a class="nav-link" href="index.html">Workspace</a>
+      <a class="nav-link active" href="dashboard.html">GIS &amp; Analytics</a>
+    </nav>
+  </header>
+
+  <main class="container dashboard-container">
+    <section class="panel hidden" id="authNoticePanel">
+      <h2>Sign in required</h2>
+      <p class="muted">Please sign in from the Policy Workspace to view district GIS layers and analytics.</p>
+      <a class="nav-link active" href="index.html">Go to Sign in</a>
+    </section>
+
+    <div id="dashboardPanel" class="hidden">
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <h2>National overview &amp; filters</h2>
+            <p class="muted">Aggregated district land metrics, dispute hotspots, and policy distribution.</p>
+          </div>
+          <button class="button-secondary" id="logoutButton" type="button">Sign out</button>
+        </div>
+
+        <div class="filter-bar">
+          <label>State
+            <select id="filterState">
+              <option value="">All States</option>
+            </select>
+          </label>
+          <label>Status
+            <select id="filterStatus">
+              <option value="">All Statuses</option>
+              <option value="Draft">Draft</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Published">Published</option>
+            </select>
+          </label>
+          <label>Category
+            <select id="filterCategory">
+              <option value="">All Categories</option>
+            </select>
+          </label>
+          <div class="filter-actions">
+            <button id="applyFiltersButton" type="button">Apply</button>
+            <button id="resetFiltersButton" type="button" class="button-secondary">Reset</button>
+          </div>
+        </div>
+
+        <p id="dashboardMessage" class="message" aria-live="polite"></p>
+
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <p class="kpi-label">Total Policies</p>
+            <p class="kpi-value" id="kpiTotalPolicies">0</p>
+            <p class="kpi-sub" id="kpiMappablePolicies">0 mapped on GIS</p>
+          </article>
+          <article class="kpi-card">
+            <p class="kpi-label">Active Disputes</p>
+            <p class="kpi-value" id="kpiTotalDisputes">0</p>
+            <p class="kpi-sub">Across matching records</p>
+          </article>
+          <article class="kpi-card">
+            <p class="kpi-label">Affected Hectares</p>
+            <p class="kpi-value" id="kpiTotalHectares">0</p>
+            <p class="kpi-sub">Total reported land area</p>
+          </article>
+          <article class="kpi-card">
+            <p class="kpi-label">Avg Climate Risk</p>
+            <p class="kpi-value" id="kpiAvgClimateRisk">0</p>
+            <p class="kpi-sub">Score out of 100</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="map-header">
+          <div>
+            <h2>Interactive GIS Dispute &amp; Policy Map</h2>
+            <p class="muted">Click any district marker to inspect policy status, hectares, and disputes.</p>
+          </div>
+          <div class="map-legend" aria-label="Map dispute severity legend">
+            <span class="legend-item"><span class="legend-dot legend-high"></span>High (&ge; 300 disputes)</span>
+            <span class="legend-item"><span class="legend-dot legend-medium"></span>Medium (150–299)</span>
+            <span class="legend-item"><span class="legend-dot legend-low"></span>Low (&lt; 150)</span>
+          </div>
+        </div>
+        <div id="map" role="region" aria-label="Interactive India land governance GIS map"></div>
+      </section>
+
+      <section class="charts-grid" aria-label="Analytics charts">
+        <article class="chart-card chart-card-wide">
+          <h3>Active Disputes &amp; Affected Hectares by State</h3>
+          <div class="chart-wrap">
+            <canvas id="stateDisputesChart"></canvas>
+          </div>
+        </article>
+        <article class="chart-card">
+          <h3>Policies by Status</h3>
+          <div class="chart-wrap">
+            <canvas id="statusDoughnutChart"></canvas>
+          </div>
+        </article>
+        <article class="chart-card">
+          <h3>Policies &amp; Disputes by Category</h3>
+          <div class="chart-wrap">
+            <canvas id="categoryChart"></canvas>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <footer>SIH26019 GIS &amp; Analytics Dashboard · Illustrative demo data only</footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin=""></script>
+  <script src="js/api.js"></script>
+  <script src="js/map-charts.js"></script>
+</body>
+</html>

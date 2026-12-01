@@ -1,0 +1,7 @@
+{
+  "port": 5000,
+  "mongodbUri": "REPLACE_WITH_MONGODB_ATLAS_URI",
+  "jwtSecret": "REPLACE_WITH_LONG_RANDOM_SECRET",
+  "jwtExpiresIn": "8h",
+  "frontendOrigin": "http://127.0.0.1:5500"
+}

@@ -5,14 +5,31 @@ const path = require("path");
 const configPath = path.join(__dirname, "../../config/config.json");
 
 function loadConfig() {
-  if (!fs.existsSync(configPath)) {
-    throw new Error("Missing backend/config/config.json. Copy config.example.json and fill in your local settings.");
+  const hasConfigFile = fs.existsSync(configPath);
+  const fileConfig = hasConfigFile ? JSON.parse(fs.readFileSync(configPath, "utf8")) : {};
+
+  const config = {
+    ...fileConfig,
+    port: process.env.PORT ? Number(process.env.PORT) : fileConfig.port,
+    mongodbUri: process.env.MONGODB_URI || fileConfig.mongodbUri,
+    jwtSecret: process.env.JWT_SECRET || fileConfig.jwtSecret,
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN || fileConfig.jwtExpiresIn,
+    frontendOrigin: process.env.FRONTEND_ORIGIN !== undefined ? process.env.FRONTEND_ORIGIN : fileConfig.frontendOrigin
+  };
+
+  if (!hasConfigFile && (!config.mongodbUri || !config.jwtSecret)) {
+    throw new Error("Missing backend/config/config.json. Copy config.example.json or set MONGODB_URI and JWT_SECRET.");
   }
 
-  const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
-  if (!config.mongodbUri || !config.jwtSecret || config.jwtSecret.startsWith("REPLACE_")) {
-    throw new Error("Set mongodbUri and a real jwtSecret in backend/config/config.json.");
+  if (
+    !config.mongodbUri ||
+    config.mongodbUri.startsWith("REPLACE_") ||
+    !config.jwtSecret ||
+    config.jwtSecret.startsWith("REPLACE_")
+  ) {
+    throw new Error("Set valid mongodbUri and jwtSecret in backend/config/config.json or environment variables.");
   }
+
   return config;
 }
 
