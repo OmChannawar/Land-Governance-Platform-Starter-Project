@@ -22,37 +22,206 @@
       <form id="loginForm" class="form-grid">
         <label>Email<input id="email" type="email" value="admin@example.com" required></label>
         <label>Password<input id="password" type="password" value="Admin@123" required></label>
-        <button type="submit">Sign in</button>
+        <div class="form-actions">
+          <button type="submit" id="loginButton">Sign in</button>
+        </div>
       </form>
       <p id="loginMessage" class="message" aria-live="polite"></p>
     </section>
 
     <section class="panel hidden" id="workspacePanel">
       <div class="section-heading">
-        <div><h2>Policy workspace</h2><p class="muted">Read, search, create, edit, and delete policy records.</p></div>
-        <button class="button-secondary" id="logoutButton" type="button">Sign out</button>
-      </div>
-      <div class="toolbar">
-        <input id="searchInput" type="search" placeholder="Search policy title or description">
-        <button id="searchButton" type="button" class="button-secondary">Search</button>
-        <button id="refreshButton" type="button" class="button-secondary">Refresh</button>
-      </div>
-      <form id="policyForm" class="form-grid policy-form">
-        <h3 id="formHeading">Create policy</h3>
-        <input id="policyId" type="hidden">
-        <label>Title<input id="title" required></label>
-        <label>State<input id="state" required></label>
-        <label>District<input id="district" required></label>
-        <label>Category<input id="category" value="Land Governance"></label>
-        <label>Status<select id="status"><option>Draft</option><option>Under Review</option><option>Published</option></select></label>
-        <label class="full">Description<textarea id="description" rows="3" required></textarea></label>
-        <div class="form-actions">
-          <button type="submit" id="saveButton">Create policy</button>
-          <button type="button" id="clearButton" class="button-secondary">Clear form</button>
+        <div>
+          <h2>Land Governance Platform</h2>
+          <p class="muted" id="sessionInfo">Signed in to the platform.</p>
         </div>
-      </form>
-      <p id="workspaceMessage" class="message" aria-live="polite"></p>
-      <div id="policyList" class="policy-list"></div>
+        <div class="user-bar">
+          <span class="role-pill hidden" id="userRoleBadge"></span>
+          <button class="button-secondary" id="logoutButton" type="button">Sign out</button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Platform sections">
+        <button type="button" class="tab-button active" data-tab="knowledgeHubSection" aria-selected="true">Knowledge Hub</button>
+        <button type="button" class="tab-button" data-tab="workspaceSection" aria-selected="false">Workspace</button>
+        <button type="button" class="tab-button" data-tab="simulatorSection" aria-selected="false">Policy Simulator</button>
+      </nav>
+
+      <div id="knowledgeHubSection" class="tab-content">
+        <div class="subsection-header">
+          <h3>Knowledge Hub</h3>
+          <p class="muted">Read and search published, under-review, and draft land governance policy records.</p>
+        </div>
+        <form id="hubFilterForm" class="filter-grid">
+          <label>Keyword<input id="hubSearchInput" type="search" placeholder="Search title or description"></label>
+          <label>District<input id="hubDistrictInput" type="text" placeholder="e.g. Pune"></label>
+          <label>Status
+            <select id="hubStatusSelect">
+              <option value="">All statuses</option>
+              <option value="Published">Published</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Draft">Draft</option>
+            </select>
+          </label>
+          <div class="filter-actions">
+            <button id="hubSearchButton" type="submit">Search</button>
+            <button id="hubResetButton" type="button" class="button-secondary">Reset</button>
+          </div>
+        </form>
+        <p id="hubMessage" class="message" aria-live="polite"></p>
+        <article id="policyReader" class="policy-reader hidden" aria-live="polite">
+          <div class="reader-header">
+            <div>
+              <span id="readerStatus" class="status-badge"></span>
+              <h3 id="readerTitle"></h3>
+            </div>
+            <button id="closeReaderButton" type="button" class="button-secondary">Close</button>
+          </div>
+          <div class="reader-meta-grid">
+            <div><strong>State:</strong> <span id="readerState"></span></div>
+            <div><strong>District:</strong> <span id="readerDistrict"></span></div>
+            <div><strong>Category:</strong> <span id="readerCategory"></span></div>
+            <div><strong>Last Updated:</strong> <span id="readerUpdated"></span></div>
+          </div>
+          <p id="readerDescription" class="reader-description"></p>
+        </article>
+        <div id="hubPolicyList" class="policy-list"></div>
+      </div>
+
+      <div id="workspaceSection" class="tab-content hidden">
+        <div class="subsection-header">
+          <h3>Policy Workspace</h3>
+          <p class="muted">Create, update, and delete policy records.</p>
+        </div>
+        <p id="workspaceRoleNote" class="message hidden"></p>
+
+        <form id="policyForm" class="form-grid policy-form">
+          <h3 id="formHeading">Create policy</h3>
+          <input id="policyId" type="hidden">
+          <label>Title<input id="title" required></label>
+          <label>State<input id="state" required></label>
+          <label>District<input id="district" required></label>
+          <label>Category<input id="category" value="Land Governance"></label>
+          <label>Status<select id="status"><option>Draft</option><option>Under Review</option><option>Published</option></select></label>
+          <label class="full">Description<textarea id="description" rows="3" required></textarea></label>
+          <div class="form-actions">
+            <button type="submit" id="saveButton">Create policy</button>
+            <button type="button" id="clearButton" class="button-secondary">Clear form</button>
+          </div>
+        </form>
+
+        <div id="deleteConfirmBox" class="delete-confirm-box hidden">
+          <form id="deletePolicyForm">
+            <h3>Delete policy</h3>
+            <input id="deletePolicyId" type="hidden">
+            <p class="muted">Confirm permanent removal of <strong id="deletePolicyTitle"></strong> (<span id="deletePolicyMeta"></span>).</p>
+            <div class="form-actions">
+              <button type="submit" id="confirmDeleteButton" class="button-danger">Confirm delete</button>
+              <button type="button" id="cancelDeleteButton" class="button-secondary">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="toolbar">
+          <input id="searchInput" type="search" placeholder="Filter workspace records by keyword">
+          <button id="searchButton" type="button" class="button-secondary">Search</button>
+          <button id="refreshButton" type="button" class="button-secondary">Refresh</button>
+        </div>
+        <p id="workspaceMessage" class="message" aria-live="polite"></p>
+        <div id="policyList" class="policy-list"></div>
+      </div>
+
+      <div id="simulatorSection" class="tab-content hidden">
+        <div class="subsection-header">
+          <h3>Policy Simulator</h3>
+          <p class="muted">Adjust policy intervention sliders to estimate projected land governance outcomes.</p>
+        </div>
+        <div class="simulator-layout">
+          <form id="simulatorForm" class="simulator-controls">
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="sliderDigitization">Land Record Digitization Coverage</label>
+                <span class="slider-value" id="valDigitization">60%</span>
+              </div>
+              <input id="sliderDigitization" type="range" min="0" max="100" value="60">
+              <p class="slider-hint">Share of parcels with verified digital RoR and spatial cadastral maps.</p>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="sliderMediation">Dispute Mediation &amp; Fast-Track Capacity</label>
+                <span class="slider-value" id="valMediation">45%</span>
+              </div>
+              <input id="sliderMediation" type="range" min="0" max="100" value="45">
+              <p class="slider-hint">Dedicated district mediation benches and streamlined revenue-court resolution.</p>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="sliderTransparency">Public Portal &amp; Fee Transparency</label>
+                <span class="slider-value" id="valTransparency">55%</span>
+              </div>
+              <input id="sliderTransparency" type="range" min="0" max="100" value="55">
+              <p class="slider-hint">Online application tracking, standardized fee schedules, and open timelines.</p>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="sliderIntegration">Inter-Departmental Data Integration</label>
+                <span class="slider-value" id="valIntegration">40%</span>
+              </div>
+              <input id="sliderIntegration" type="range" min="0" max="100" value="40">
+              <p class="slider-hint">Real-time sync across revenue, registration, forest, and watershed records.</p>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-header">
+                <label for="sliderOutreach">Field Survey &amp; Panchayat Outreach</label>
+                <span class="slider-value" id="valOutreach">50%</span>
+              </div>
+              <input id="sliderOutreach" type="range" min="0" max="100" value="50">
+              <p class="slider-hint">Ground-truthing surveys and local citizen facilitation camps.</p>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="resetSimulatorButton" class="button-secondary">Reset defaults</button>
+            </div>
+          </form>
+
+          <div class="simulator-results">
+            <div class="outcomes-grid">
+              <div class="outcome-card">
+                <span class="outcome-label">Tenure Security Index</span>
+                <strong class="outcome-value" id="outcomeTenure">0 / 100</strong>
+                <div class="outcome-bar"><div class="outcome-bar-fill" id="barTenure"></div></div>
+              </div>
+              <div class="outcome-card">
+                <span class="outcome-label">Est. Mutation Turnaround</span>
+                <strong class="outcome-value" id="outcomeTurnaround">0 days</strong>
+                <div class="outcome-bar"><div class="outcome-bar-fill" id="barTurnaround"></div></div>
+              </div>
+              <div class="outcome-card">
+                <span class="outcome-label">Projected Dispute Reduction</span>
+                <strong class="outcome-value" id="outcomeDispute">0%</strong>
+                <div class="outcome-bar"><div class="outcome-bar-fill" id="barDispute"></div></div>
+              </div>
+              <div class="outcome-card">
+                <span class="outcome-label">Citizen Service Access</span>
+                <strong class="outcome-value" id="outcomeAccess">0 / 100</strong>
+                <div class="outcome-bar"><div class="outcome-bar-fill" id="barAccess"></div></div>
+              </div>
+            </div>
+            <div class="simulator-summary">
+              <div class="summary-header">
+                <span>Overall Policy Impact</span>
+                <strong id="outcomeOverall">0 / 100</strong>
+                <span class="status-badge" id="outcomeImpactBand">Moderate Impact</span>
+              </div>
+              <p id="simulatorSummaryText" class="muted"></p>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
